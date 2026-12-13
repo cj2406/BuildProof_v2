@@ -1,0 +1,48 @@
+# Local development stack: BuildProof's PostgreSQL plus a self-hosted Judge0.
+#   cd infra && cp .env.example .env && docker compose up -d
+# Judge0 is published on localhost:2358 for the BACKEND only. Never expose it to the internet or the browser.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: buildproof
+      POSTGRES_USER: buildproof
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-buildproof}
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U buildproof"]
+      interval: 5s
+      retries: 10
+
+  judge0-server:
+    image: judge0/judge0:1.13.1
+    volumes: ["./judge0.conf:/judge0.conf:ro"]
+    ports: ["127.0.0.1:2358:2358"]
+    privileged: true
+    restart: unless-stopped
+    depends_on: [judge0-db, judge0-redis]
+
+  judge0-workers:
+    image: judge0/judge0:1.13.1
+    command: ["./scripts/workers"]
+    volumes: ["./judge0.conf:/judge0.conf:ro"]
+    privileged: true
+    restart: unless-stopped
+    depends_on: [judge0-db, judge0-redis]
+
+  judge0-db:
+    image: postgres:16
+    env_file: judge0.conf
+    volumes: [judge0data:/var/lib/postgresql/data]
+    restart: unless-stopped
+
+  judge0-redis:
+    image: redis:7.2.4
+    command: ["bash", "-c", 'docker-entrypoint.sh --appendonly no --requirepass "$$REDIS_PASSWORD"']
+    env_file: judge0.conf
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  judge0data:

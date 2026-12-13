@@ -1,0 +1,65 @@
+spring:
+  application:
+    name: buildproof
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/buildproof}
+    username: ${DB_USER:buildproof}
+    password: ${DB_PASSWORD:buildproof}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+
+server:
+  port: 8080
+  forward-headers-strategy: framework
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+app:
+  jwt:
+    # No default on purpose: the app refuses to start without a secret (NFR-08). Min 32 bytes.
+    secret: ${JWT_SECRET}
+    access-token-minutes: 15
+    max-session-hours: 12
+  google:
+    client-id: "qsF94aqUeYC9pgdJSrVWqYjmm/IxYvabaZlLRFuCI0BkFosSSTv7X2B5M1+NH60K+FcW4+tNwxC0YzPCU/Cq4Q=="
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  auth:
+    # Comma-separated verified Google emails that become ADMIN on sign-in. Everyone else is a LEARNER
+    # until an admin promotes them in the app.
+    admin-emails: ${ADMIN_EMAILS:}
+    # Local development only. NEVER enable in production.
+    dev-login-enabled: ${DEV_LOGIN_ENABLED:false}
+  judge0:
+    base-url: ${JUDGE0_URL:http://localhost:2358}
+    auth-token: ${JUDGE0_AUTH_TOKEN:}
+    connect-timeout-ms: 3000
+    read-timeout-ms: 30000
+    cpu-time-limit-seconds: 5
+    wall-time-limit-seconds: 10
+    memory-limit-kb: 128000
+    large-memory-limit-kb: 256000
+    max-output-kb: 64
+    max-output-chars: 10000
+    language-ids:
+      java: 62
+      javascript: 63
+      python: 71
+  rate-limit:
+    per-minute: 10
+  seed-sample-data: ${SEED_SAMPLE_DATA:false}

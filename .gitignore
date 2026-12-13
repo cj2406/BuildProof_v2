@@ -1,0 +1,8 @@
+.env
+*.local
+target/
+node_modules/
+dist/
+.idea/
+.vscode/
+infra/.env
